@@ -1,0 +1,26 @@
+# dependencies
+/node_modules
+
+# build output (Next.js)
+/.next/
+/out/
+next-env.d.ts
+
+# tests
+/coverage
+/playwright-report/
+/test-results/
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+
+# env files: never commit real values. The template is kept.
+.env*
+!.env.example
+# The staging copy keeps its demo switch (no secrets in it).
+!.env
+
+# typescript
+*.tsbuildinfo
