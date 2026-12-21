@@ -61,21 +61,32 @@ export function SiteMenu() {
   // The link addresses: put aside under the mouse, given back on press or leave.
   useEffect(() => {
     let held: HTMLAnchorElement | null = null;
+    const hoverable = matchMedia("(hover: hover) and (pointer: fine)");
     const giveBack = () => {
       if (held && held.dataset.href !== undefined) {
         held.setAttribute("href", held.dataset.href);
         delete held.dataset.href;
+        if (held.dataset.hrefRole) {
+          held.removeAttribute("role");
+          delete held.dataset.hrefRole;
+        }
       }
       held = null;
     };
     const over = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      // Only a real mouse on a screen that has one (a phone shows no address box; its taps can come as "mouse").
+      if (e.pointerType !== "mouse" || !hoverable.matches) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a === held) return;
       giveBack();
       held = a;
       a.dataset.href = a.getAttribute("href")!;
       a.removeAttribute("href");
+      // Without its address an <a> is no longer a link to screen readers: it stays one while the mouse is on it.
+      if (!a.hasAttribute("role")) {
+        a.setAttribute("role", "link");
+        a.dataset.hrefRole = "1";
+      }
     };
     const out = (e: PointerEvent) => {
       if (held && !held.contains(e.relatedTarget as Node | null)) giveBack();
