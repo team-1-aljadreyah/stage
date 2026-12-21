@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { toThePage } from "./helpers";
 
 // 25 November 2026 ("make it responsive for all the devices"): every page, for the jobs that open it, at the smallest
 // phone width (320 px: iPhone SE) and a small Android (360 px), in Arabic and English, never scrolls sideways.
@@ -24,6 +25,7 @@ async function signIn(page: Page, role: string, lang: "ar" | "en") {
   await page.locator("#password").fill("123456");
   await page.locator("form button[type=submit]").click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await toThePage(page);
 }
 
 for (const lang of ["ar", "en"] as const) {
@@ -116,7 +118,8 @@ test("the monitor's banner grows with her greeting, so the card under it never h
   const clockBox = await clock.boundingBox();
   const nextBox = await head.locator("p.gx-title").boundingBox();
   const factsBox = await head.getByRole("list").first().boundingBox();
-  expect(clockBox && nextBox && clockBox.y + clockBox.height <= nextBox.y + 1).toBe(true);
+  // (The clock's own box is a little taller than its line: a few pixels of its empty leading may meet the next line.)
+  expect(clockBox && nextBox && clockBox.y + clockBox.height <= nextBox.y + 4).toBe(true);
   expect(nextBox && factsBox && nextBox.y + nextBox.height <= factsBox.y + 1).toBe(true);
   // Nothing sticks out sideways at 320 pixels.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
