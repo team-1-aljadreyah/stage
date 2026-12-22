@@ -1,4 +1,4 @@
-import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, TrendingUp, UserRound, UsersRound } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Languages, LogOut, Palette, RotateCcw, SlidersHorizontal, TrendingUp, UserRound, UsersRound, ShieldCheck, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -216,7 +216,7 @@ export function AccountMenu({
           tabIndex={-1}
           aria-label={tr("حسابي", "My account")}
           onKeyDown={onMenuKey}
-          className="menu-pop absolute end-0 top-[calc(100%+0.6rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] origin-top-right overflow-hidden rounded-2xl border border-line bg-card shadow-[0_18px_44px_-14px_rgb(70_12_40/0.3),0_2px_8px_rgb(70_12_40/0.06)] outline-none rtl:origin-top-left dark:shadow-[0_18px_44px_-10px_rgb(0_0_0/0.7)]"
+          className="menu-pop absolute end-0 top-[calc(100%+0.6rem)] z-40 max-h-[calc(100dvh-10rem)] w-[min(20rem,calc(100vw-2.5rem))] origin-top-right overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl md:max-h-[calc(100dvh-5.5rem)] border border-line bg-card shadow-[0_18px_44px_-14px_rgb(70_12_40/0.3),0_2px_8px_rgb(70_12_40/0.06)] outline-none rtl:origin-top-left dark:shadow-[0_18px_44px_-10px_rgb(0_0_0/0.7)]"
         >
           {/* Who is signed in, on a soft wine wash. */}
           <div className="relative bg-linear-to-b from-accent-soft/80 to-card px-4 pt-4 pb-3">
@@ -322,7 +322,7 @@ export function AccountMenu({
               {settings.map((n) => (
                 <Link key={n.key} href={n.href} role="menuitem" tabIndex={-1} className={rowClass} onClick={() => setOpen(false)}>
                   <span className={cn(iconBox, "bg-chip text-text")}>
-                    {n.key === "users" ? <UsersRound size={16} aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}
+                    {n.key === "users" ? <UsersRound size={16} aria-hidden="true" /> : n.key === "permissions" ? <ShieldCheck size={16} aria-hidden="true" /> : n.key === "request-tracking" ? <ClipboardList size={16} aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}
                   </span>
                   <span className="flex-1">{tr(n.ar, n.en)}</span>
                   <ChevronRight size={16} aria-hidden="true" className="text-faint rtl:-scale-x-100" />
