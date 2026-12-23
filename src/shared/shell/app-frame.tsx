@@ -1,5 +1,5 @@
-import { usePathname } from "next/navigation";
-import { lazy, Suspense, useCallback, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useDesign, useDesignOnPage } from "@/shared/lib/design";
 import { useFmt } from "@/shared/lib/i18n";
 import { takeMapFirst } from "@/shared/lib/map-first";
@@ -18,7 +18,21 @@ export interface FrameProps {
   switches?: React.ReactNode;
   /** A small button on the avatar's corner (the special membership badge, TSK-1142). */
   badge?: React.ReactNode;
-  /** The galaxy map is open (Nodes: its home, where every page is a node). */
+  /** The galaxy map is open (Nodes: it opens on its home). */
+  map: boolean;
+  setMap: (open: boolean) => void;
+  /** The invitations over the page (alerts, installing the app). */
+  invites?: React.ReactNode;
+  /** The Nodes design's map of the whole site (features/nodes-map). */
+  nodesMap?: (o: NodesMapProps) => React.ReactNode;
+}
+
+export interface NodesMapProps {
+  /** The site's page at this address. */
+  page: React.ReactNode;
+  /** Where the open path is written, in the top row. */
+  row: HTMLElement | null;
+  /** Open on its home now (right after signing in, or after changing to this design). */
   map: boolean;
   setMap: (open: boolean) => void;
 }
@@ -26,6 +40,9 @@ export interface FrameProps {
 // Each downloaded only by people who chose it.
 const PlanetsFrame = lazy(() => import("./planets-frame").then((m) => ({ default: m.PlanetsFrame })));
 const NodesFrame = lazy(() => import("./nodes-frame").then((m) => ({ default: m.NodesFrame })));
+
+/** This tab was on the Nodes map: its history has addresses whose page was never asked for. */
+const MAPPED = "p3.mapped";
 
 /**
  * The frame around every signed-in page, in the design the person chose (shared/lib/design.tsx): the dashboard, the
@@ -57,6 +74,23 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
     setDrawn(design);
     if (design !== "planets") setMapState(design === "nodes");
   }
+  // The Nodes map changes the address without asking for that address's page (it draws all of it itself). So on leaving
+  // Nodes, and on going Back later to an address of that time, the page is asked for; until it is here the frame is empty.
+  const router = useRouter();
+  const [turning, turn] = useTransition();
+  const was = useRef(design);
+  useLayoutEffect(() => {
+    const left = was.current === "nodes" && design !== "nodes";
+    was.current = design;
+    const ask = () => turn(() => router.replace(location.pathname + location.search, { scroll: false }));
+    if (left) {
+      sessionStorage.setItem(MAPPED, "1");
+      ask();
+    }
+    if (design === "nodes" || !sessionStorage.getItem(MAPPED)) return;
+    window.addEventListener("popstate", ask);
+    return () => window.removeEventListener("popstate", ask);
+  }, [design, router]);
   // Nodes says hello in its big circle instead of the splash.
   const splash = featureOn(live, "welcome", user.role) && design !== "nodes";
   const [splashGone, setSplashGone] = useState(false);
@@ -70,7 +104,9 @@ export function AppFrame(props: Omit<FrameProps, "map" | "setMap">) {
       </a>
       {splash && <WelcomeSplash onGone={onSplashGone} />}
       <Suspense>
-        <Frame {...props} map={map} setMap={setMap} />
+        <Frame {...props} map={map} setMap={setMap}>
+          {turning ? null : props.children}
+        </Frame>
       </Suspense>
       <DesignChoice ready={!splash || splashGone} />
     </div>
