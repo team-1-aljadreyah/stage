@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AttachmentsPanel } from "@/features/attachments";
 import { authApi } from "@/features/auth";
@@ -46,7 +46,14 @@ type BugsSlot = (o: { task: Task; project: Project }) => React.ReactNode;
 
 /** One task: what it is, its status (with the brief's rules), the approval, the details, its bugs, comments and history. */
 export function TaskPage({ bugs }: { bugs?: BugsSlot } = {}) {
-  const id = Number(useRouteParam("tasks"));
+  return <TaskDetails id={Number(useRouteParam("tasks"))} bugs={bugs} />;
+}
+
+/**
+ * The same without the page's own path and title (`inWindow`): the window of the task's node on the Nodes map says them.
+ * `comments`: opens at the comments, with the box to write one in sight; another number goes there again.
+ */
+export function TaskDetails({ id, bugs, inWindow, comments }: { id: number; bugs?: BugsSlot; inWindow?: boolean; comments?: number }) {
   const load = useLoad<Loaded>(async () => {
     // The task first: it says which project to load.
     const task = await tasksApi.task(id);
@@ -76,16 +83,35 @@ export function TaskPage({ bugs }: { bugs?: BugsSlot } = {}) {
     );
   }
   if (load.state.status === "error") return <ErrorBox error={load.state.error} onRetry={load.reload} />;
-  return <TaskView {...load.state.data} reload={load.reload} bugs={bugs} />;
+  return <TaskView {...load.state.data} reload={load.reload} bugs={bugs} inWindow={inWindow} toComments={comments} />;
 }
 
-function TaskView({ task, project, users, sprints, comments, history, projectTasks, subtasks, epics, reload, bugs }: Loaded & { reload: () => void; bugs?: BugsSlot }) {
+function TaskView({ task, project, users, sprints, comments, history, projectTasks, subtasks, epics, reload, bugs, inWindow, toComments = 0 }: Loaded & { reload: () => void; bugs?: BugsSlot; inWindow?: boolean; toComments?: number }) {
   const fmt = useFmt();
   const { tr, lang, day, due } = fmt;
   const user = useUser();
   const { move, dialog } = useMoveTask(user, project, reload);
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<"comments" | "history">("comments");
+  const [gone, setGone] = useState(toComments);
+  if (gone !== toComments) {
+    setGone(toComments);
+    if (toComments) setTab("comments");
+  }
+  const all = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = all.current;
+    if (!toComments || !el) return;
+    const show = () => (el.querySelector("#comment-form") ?? el.querySelector("#task-log"))?.scrollIntoView({ block: "nearest" });
+    // What stands above them (the files, the bugs) arrives a moment later and would push them away again.
+    const grown = new ResizeObserver(show);
+    grown.observe(el);
+    const settled = setTimeout(() => grown.disconnect(), 1500);
+    return () => {
+      clearTimeout(settled);
+      grown.disconnect();
+    };
+  }, [toComments]);
 
   const people = new Map(users.map((u) => [u.id, u]));
   const status = statusOf(project, task.status);
@@ -98,6 +124,12 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
   const late = lateDays(project, task, today);
   const projectName = lang === "en" && project.name_en ? project.name_en : project.name;
   usePageTitle(task.title);
+  const edit = canEditTask(user, project, task) && (
+    <Button variant="secondary" onClick={() => setEditing(true)}>
+      <Pencil size={15} aria-hidden="true" />
+      {tr("تعديل", "Edit")}
+    </Button>
+  );
   const mayMove = canMoveTask(user, project, task);
   const mayApprove = canApprove(user, project);
   /** "Last moved" opens the log, in view. */
@@ -107,32 +139,33 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
   };
 
   return (
-    <div className="page-col flex flex-col gap-5">
+    <div ref={all} className="page-col flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
-          <Link href="/" className="hover:text-text hover:underline">
-            {tr("المشاريع", "Projects")}
-          </Link>
-          <span aria-hidden="true"> / </span>
-          <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
-            {projectName}
-          </Link>
-          <span aria-hidden="true"> / </span>
-          <CopyText value={task.code} dir="ltr" />
-        </nav>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="max-w-3xl text-2xl leading-snug font-semibold">{task.title}</h1>
-          {canEditTask(user, project, task) && (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil size={15} aria-hidden="true" />
-              {tr("تعديل", "Edit")}
-            </Button>
-          )}
-        </div>
+        {!inWindow && (
+          <>
+            <nav aria-label={tr("مسار الصفحة", "Breadcrumb")} className="text-[13px] text-muted">
+              <Link href="/" className="hover:text-text hover:underline">
+                {tr("المشاريع", "Projects")}
+              </Link>
+              <span aria-hidden="true"> / </span>
+              <Link href={`/projects/${project.id}`} className="hover:text-text hover:underline">
+                {projectName}
+              </Link>
+              <span aria-hidden="true"> / </span>
+              <CopyText value={task.code} dir="ltr" />
+            </nav>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 className="max-w-3xl text-2xl leading-snug font-semibold">{task.title}</h1>
+              {edit}
+            </div>
+          </>
+        )}
         <div className="flex flex-wrap items-center gap-2">
+          {inWindow && <CopyText value={task.code} dir="ltr" className="rtl:flex-row-reverse" />}
           {status && <StatusPill status={status} />}
           <PriorityPill priority={task.priority} />
           {late > 0 && <span className="text-[13px] font-medium text-danger">{due(-late)}</span>}
+          {inWindow && <span className="ms-auto">{edit}</span>}
         </div>
       </div>
 
@@ -203,6 +236,7 @@ function TaskView({ task, project, users, sprints, comments, history, projectTas
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="p-4">
               {tab === "comments" ? (
                 <Comments
+                  key={task.id}
                   taskId={task.id}
                   comments={comments}
                   people={people}

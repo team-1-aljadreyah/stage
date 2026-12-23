@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { plan, shapeFor, type Place, type Shape } from "@/shared/ui/nodes/layout";
-import { armOf, DOTS, dotAt, mover, rest, ringAt, step } from "@/shared/ui/nodes/motion";
+import { crossings, dots, fan, plan, shapeFor, type Field, type Place, type Shape, type Way } from "@/shared/ui/nodes/layout";
+import { armOf, DOTS, dotAt, look, mover, rest, ringAt, step } from "@/shared/ui/nodes/motion";
 
 const box = (p: Place, s: Shape) => {
   const half = Math.max(p.r, s.labelW / 2);
@@ -48,6 +48,93 @@ describe("the nodes' places (the Nodes design)", () => {
     expect(plan(weights(8), { w: 1366, h: 616 }, s)).toEqual(one);
     const other = plan(weights(8), { w: 1366, h: 616 }, s, true);
     expect(Math.sign(other.places[1].x)).toBe(-Math.sign(one.places[1].x));
+  });
+});
+
+describe("what an opened node holds", () => {
+  // The room beside the hub on a wide computer, a laptop, a laptop with a window open, and under it on a phone.
+  const rooms: [string, Way, Field, number][] = [
+    ["a wide computer", "right", { x0: -110, x1: 1380, y0: -440, y1: 440 }, 1900],
+    ["a laptop", "left", { x0: -960, x1: 110, y0: -300, y1: 300 }, 1366],
+    ["a laptop with a window open", "right", { x0: -110, x1: 620, y0: -300, y1: 300 }, 900],
+    ["a phone", "down", { x0: -195, x1: 195, y0: -46, y1: 540 }, 390],
+  ];
+  for (const [name, way, field, w] of rooms)
+    for (const lane of way === "down" ? [false] : [false, true])
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 9, 12, 14])
+        it(`${n} on ${name}${lane ? " beside its window" : ""}: nothing touches, no arm crosses a node`, () => {
+          const s = shapeFor(n, w, false);
+          const made = fan(weights(n), field, s, way, { lane });
+          expect(made.places).toHaveLength(n);
+          const boxes = made.places.map((p) => box(p, s));
+          boxes.forEach((a, i) => {
+            expect(a.l).toBeGreaterThanOrEqual(made.field.x0);
+            expect(a.r).toBeLessThanOrEqual(made.field.x1);
+            expect(a.t).toBeGreaterThanOrEqual(made.field.y0);
+            expect(a.b).toBeLessThanOrEqual(made.field.y1);
+            boxes.slice(i + 1).forEach((b) => expect(Math.min(a.r - b.l, b.r - a.l, a.b - b.t, b.b - a.t)).toBeLessThanOrEqual(0));
+            const p = made.places[i];
+            const d = Math.hypot(p.x, p.y);
+            expect(d - p.r - s.hub).toBeGreaterThan(s.arm - 2);
+            made.places.forEach((q, j) => {
+              if (j === i) return;
+              const along = (q.x * p.x + q.y * p.y) / d;
+              if (along > 0 && along < d) expect(Math.abs(q.x * p.y - q.y * p.x) / d).toBeGreaterThan(q.r);
+            });
+            // The line to the window is free.
+            if (lane && p.x * (way === "left" ? -1 : 1) > 0) expect(Math.min(a.b, -a.t)).toBeLessThan(-15);
+          });
+          // A page of them stays readable: the camera steps back a little at most.
+          expect((made.field.y1 - made.field.y0) / (field.y1 - field.y0)).toBeLessThan(n <= 9 ? 1.3 : 1.75);
+        });
+
+  it("on a computer no arm runs through another node's name, up to nine of them (and twelve on a wide one)", () => {
+    for (const [name, way, field, w] of rooms.slice(0, 3))
+      for (let n = 1; n <= (name === "a wide computer" ? 12 : 9); n++) {
+        const s = shapeFor(n, w, false);
+        expect(crossings(fan(weights(n), field, s, way).places, s), `${n} on ${name}`).toBe(0);
+      }
+  });
+
+  it("on a phone no arm runs through a name, up to seven of them", () => {
+    for (const w of [360, 390, 430])
+      for (let n = 1; n <= 7; n++) {
+        const s = shapeFor(n, w, false);
+        const made = fan(weights(n), { x0: -w / 2, x1: w / 2, y0: -46, y1: 540 }, s, "down", { mirror: true });
+        expect(crossings(made.places, s), `${n} on ${w}`).toBe(0);
+        // All of them without scrolling, the first at the reading side (the right in Arabic).
+        expect(made.field.y1).toBe(540);
+        if (n > 1) expect(made.places[0].x).toBeGreaterThan(0);
+      }
+  });
+
+  it("stand on the side away from where it came from, the first on top", () => {
+    const s = shapeFor(5, 1366, false);
+    const right = fan(weights(5), rooms[0][2], s, "right").places;
+    expect(right.every((p) => p.x > -60)).toBe(true);
+    expect(right[0].y).toBeLessThan(right[4].y);
+    expect(fan(weights(5), rooms[1][2], s, "left").places.every((p) => p.x < 60)).toBe(true);
+  });
+  it("become small dots round it once you are further on, off the arm that leads there", () => {
+    for (const n of [1, 5, 12]) {
+      const all = dots(n, 32, "right");
+      expect(all).toHaveLength(n);
+      expect(all.every((p) => Math.hypot(p.x, p.y) < 60 && !(p.x > 0 && Math.abs(p.y) < 12))).toBe(true);
+    }
+  });
+});
+
+describe("the camera", () => {
+  it("goes to its place without passing it, then stops", () => {
+    const eye = { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0 };
+    let far = 0, moves = true;
+    for (let t = 0; t < 3 && moves; t += 1 / 60) {
+      moves = look(eye, { x: 400, y: -60, z: 0.8 }, 1 / 60);
+      far = Math.max(far, eye.x);
+    }
+    expect(moves).toBe(false);
+    expect(far).toBeLessThan(401);
+    expect(eye).toMatchObject({ x: 400, y: -60, z: 0.8 });
   });
 });
 
