@@ -8,7 +8,8 @@ This copy is **the website only, on demo data**: there is no backend behind it. 
 the browser and keeps its data in the browser's `localStorage`, so each visitor has their own copy (the account menu
 can start it again from the beginning). The sign-in page has a one-tap button for each job.
 
-Built with **Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4** and three.js for the sky of the sign-in page.
+Built with **Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4**. The ink that moves on the
+sign-in page is a small WebGL fluid simulation without a library (`src/features/auth/ink`).
 
 ## Run it
 
