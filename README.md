@@ -1,14 +1,14 @@
 # Projects Platform: staging (website only, demo data)
 
-The company's platform for running projects, tasks, teams and staff in one place, in its galaxy design: the pages are
-planets, a project opens into its tracks, a track into its tasks, a task into its sub-tasks. Arabic first (right to
-left), with English.
+The company's platform for running projects, tasks, teams and staff in one place, in two designs to choose from:
+the **Nodes map** (every page is a circle on one map, and pressing a circle grows the circles it holds) and the **Nodes
+dashboard** (the same black and white look as ordinary pages with a side menu). Arabic first (right to left), with English.
 
 This copy is **the website only, on demo data**: there is no backend behind it. Every feature's `mock.ts` answers in
 the browser and keeps its data in the browser's `localStorage`, so each visitor has their own copy (the account menu
 can start it again from the beginning). The sign-in page has a one-tap button for each job.
 
-Built with **Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4** and three.js for the galaxy.
+Built with **Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4** and three.js for the sky of the sign-in page.
 
 ## Run it
 
@@ -40,6 +40,6 @@ By feature, not by file type:
 - `src/app/` holds the routes only; each `page.tsx` shows a page from its feature.
 - `src/features/<name>/` holds everything about one part of the product: its pages, components, `api.ts` (the calls),
   `mock.ts` (the demo backend), `types.ts` and `rules.ts`. Other parts import it only through its `index.ts`.
-- `src/shared/` holds what every feature uses (the galaxy, buttons and fields, languages, the API helpers). It never
+- `src/shared/` holds what every feature uses (the two designs, buttons and fields, languages, the API helpers). It never
   imports a feature.
 - `src/mock/` holds the demo database and its starting data (`seed.ts`).
