@@ -31,6 +31,10 @@ export interface Twig {
   /** Pulled by hand, it may be let go on the one beside it that `takes` it (a task on "Completed tasks"). */
   goes?: boolean;
   takes?: boolean;
+  /** One of several that do (a folder); in space only the one without this does. */
+  holds?: boolean;
+  /** One of the first ones, which stand together in a row on top (a person's priority projects). */
+  top?: boolean;
 }
 /** How many colours the circles of a world take in turn (app/worlds.css). */
 export const TONES = 6;
@@ -163,7 +167,7 @@ export class MapEngine {
     /** The person moved the map away from where it belongs, or it is back. */
     private onAway: (away: boolean) => void,
     /** A circle was let go on the one that takes it; it waits there until it goes in or `back()` is called. */
-    private onDrop: (path: string, back: () => void) => void,
+    private onDrop: (path: string, back: () => void, on: string) => void,
     /** In free space: the path of the planet that the camera stands before; null on a usual map. */
     private onStop: (path: string | null) => void = () => {},
   ) {
@@ -296,7 +300,7 @@ export class MapEngine {
           ? { x0: -106, x1: Math.max(300, free - gap - EDGE - 16), y0: -(h / 2 - 8), y1: h / 2 - 8 }
           : { x0: -Math.max(300, free - gap - EDGE - 16), x1: 106, y0: -(h / 2 - 8), y1: h / 2 - 8 };
       const small = leaves.map((t) => heldBy.get(t.path) ?? []);
-      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet, kids: small.map((all) => all.length) }).places;
+      places = fan(leaves.map((t) => t.weight), field, shape, way, { mirror, lane: (panel === "side" || form) && !sheet, top: leaves.findIndex((t) => !t.top) < 0 ? leaves.length : leaves.findIndex((t) => !t.top), kids: small.map((all) => all.length) }).places;
       small.forEach((all, i) => {
         const at = places[i];
         const stand = !all.length ? [] : down ? round(all.length, at) : beside(all.length, at.r, shape, side > 0 ? 1 : -1);
@@ -822,6 +826,7 @@ export class MapEngine {
       const at = b.seen || b.below ? `${b.x.toFixed(1)}px ${b.y.toFixed(1)}px` : "", size = (b.size / b.m.r).toFixed(3);
       if (told?.at !== at) {
         if (at) goes?.style.setProperty("translate", at);
+        if (at && circle?.nextElementSibling?.matches(".nd-star")) (circle.nextElementSibling as HTMLElement).style.setProperty("translate", at);
         if (at && b.twig.takes) circle?.querySelector<HTMLElement>(":scope > .nd-words")?.style.setProperty("translate", at);
         el.toggleAttribute("data-out", !!at);
       }
@@ -1017,10 +1022,12 @@ export class MapEngine {
   private onto: string | null = null;
   private dropped: { path: string; on: string } | null = null;
 
-  /** While one that may go is in the hand, the one that takes it shows itself, and opens when it is near. */
+  /** While one that may go is in the hand, those that take it show themselves, and the nearest opens when it is near. */
   private over(b: Body | null) {
-    const taker = b?.twig.goes ? [...this.bodies].find(([, t]) => t.twig.takes && !t.ends && t.twig.parent === b.twig.parent) : undefined;
-    const near = !!taker && Math.hypot(taker[1].x - b!.x, taker[1].y - b!.y) < taker[1].m.r * 1.25 + b!.size * 0.6;
+    const far = (t: Body) => Math.hypot(t.x - b!.x, t.y - b!.y);
+    const takers = b?.twig.goes ? [...this.bodies].filter(([, t]) => t !== b && t.twig.takes && !t.ends && t.twig.parent === b.twig.parent && !(this.free && t.twig.holds)) : [];
+    const taker = takers.length ? takers.reduce((one, two) => (far(two[1]) < far(one[1]) ? two : one)) : undefined;
+    const near = !!taker && far(taker[1]) < taker[1].m.r * 1.25 + b!.size * 0.6;
     this.box.toggleAttribute("data-carry", !!taker);
     this.free?.carry(taker?.[0] ?? null);
     const now = near ? taker[0] : null;
@@ -1040,7 +1047,7 @@ export class MapEngine {
     const taker = this.bodies.get(on);
     if (!taker) return;
     // In space it is a planet again at once: it goes when the question is answered.
-    if (this.free) return this.onDrop(path, () => {});
+    if (this.free) return this.onDrop(path, () => {}, on);
     this.dropped = { path, on };
     // Small, on the middle of it, while the question is open.
     Object.assign(b.m, { held: false, goal: 0.5 });
@@ -1052,7 +1059,7 @@ export class MapEngine {
       if (!still || still.ends) return;
       Object.assign(still.m, home, { goal: 1 });
       this.wake(900);
-    });
+    }, on);
   }
 
   private zoomAt(by: number, sx: number, sy: number) {

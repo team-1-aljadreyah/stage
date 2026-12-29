@@ -91,11 +91,10 @@
   justify-content: space-between;
   gap: 0.35rem 0.75rem;
 }
-.win-part > header > h3,
-.nd-win[data-map-window="side"] .nd-win-body :is(h2, h3).text-muted {
+/* (Outside a window: in one, window-names.css.) */
+:where(.win-part > header) > h3 {
   font-size: 14px;
   font-weight: 650;
-  color: var(--text);
 }
 .win-part + .win-part {
   padding-block-start: 1.2rem;
@@ -183,10 +182,8 @@
   padding-inline-start: 1.35rem;
 }
 .dlg-head > h2 {
-  flex: 1;
   min-inline-size: 0;
   font-size: 17px;
-  font-weight: 650;
   line-height: 1.45;
 }
 .dlg-body {

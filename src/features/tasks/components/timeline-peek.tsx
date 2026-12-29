@@ -7,7 +7,7 @@ import type { User } from "@/shared/api/types";
 import { useFmt } from "@/shared/lib/i18n";
 import { useMay } from "@/shared/lib/site";
 import { cn } from "@/shared/lib/utils";
-import { Avatar, errorText, Input, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
+import { Avatar, errorText, Input, LinkedText, PersonName, PriorityPill, Select, StatusPill, TONE_CLASS, useToast } from "@/shared/ui";
 import { tasksApi } from "../api";
 import { canEditTask, canMoveTask, openDependencies, statusOf, waitingOn } from "../rules";
 import type { Task, TaskPatch } from "../types";
@@ -111,7 +111,7 @@ export function TimelinePeek({
       role="dialog"
       aria-modal="false"
       aria-labelledby="peek-title"
-      className="fixed inset-y-0 end-0 z-50 flex w-full max-w-[26rem] flex-col border-s border-line bg-card shadow-2xl sm:top-3 sm:end-3 sm:bottom-3 sm:rounded-2xl sm:border"
+      className="win-pop fixed inset-y-0 end-0 z-50 flex w-full max-w-[26rem] flex-col border-s border-line bg-card shadow-2xl sm:top-3 sm:end-3 sm:bottom-3 sm:rounded-2xl sm:border"
     >
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span aria-hidden="true" className={cn("size-2.5 rounded-full", TONE_CLASS[status?.tone ?? "new"].bar)} />
@@ -128,7 +128,7 @@ export function TimelinePeek({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
-        <h2 id="peek-title" tabIndex={-1} dir="auto" className="text-lg leading-snug font-semibold outline-none">
+        <h2 id="peek-title" tabIndex={-1} dir="auto" className="win-name text-lg leading-snug outline-none">
           {task.title}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -139,12 +139,12 @@ export function TimelinePeek({
         </div>
         {task.blocked_reason && (
           <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
-            <b>{tr("سبب التوقف:", "Blocked:")}</b> {task.blocked_reason}
+            <b>{tr("سبب التوقف:", "Blocked:")}</b> <LinkedText text={task.blocked_reason} linkClassName="text-inherit decoration-current/40 hover:decoration-current" />
           </p>
         )}
         {task.cancel_reason && (
           <p className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
-            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> {task.cancel_reason}
+            <b>{tr("سبب الإلغاء:", "Cancelled:")}</b> <LinkedText text={task.cancel_reason} linkClassName="text-inherit decoration-current/40 hover:decoration-current" />
           </p>
         )}
 
@@ -261,7 +261,7 @@ export function TimelinePeek({
           <section className="flex flex-col gap-1.5">
             <h3 className="text-xs font-semibold text-muted">{tr("الوصف", "Description")}</h3>
             <p dir="auto" className="line-clamp-6 text-sm leading-relaxed whitespace-pre-wrap">
-              {task.description}
+              <LinkedText text={task.description} />
             </p>
           </section>
         )}
