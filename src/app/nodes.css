@@ -358,6 +358,26 @@ html[data-look="aurora"] {
   border-radius: 50%;
   background: var(--danger);
 }
+/* Who answers for a track, on its edge: on the side where one begins to read, the red point has the other. */
+.nd-lead {
+  --lead: clamp(24px, calc(var(--r, 28px) * 0.78), 36px);
+  position: absolute;
+  inset-block-start: calc(14.6% - var(--lead) / 2);
+  inset-inline-start: calc(14.6% - var(--lead) / 2);
+  inline-size: var(--lead);
+  block-size: var(--lead);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.nd-lead > .nd-person {
+  inline-size: 100%;
+  block-size: 100%;
+  font-size: 12px;
+  font-weight: 650;
+}
+.nd-node[data-role="past"] > .nd-circle .nd-lead {
+  display: none;
+}
 .nd-badge {
   position: absolute;
   top: calc(var(--r, 28px) * -0.15);
@@ -476,13 +496,13 @@ html[data-look="aurora"] {
   font-size: 12.5px;
 }
 
-/* Something that can be completed is in the hand: its place shows where, and opens when it is near. */
-.nd-map[data-carry] .nd-node[data-takes] > .nd-circle .nd-disc {
+/* Something that can be completed, or put in a folder, is in the hand: its places show where, and one opens when it is near. */
+.nd-map[data-carry] .nd-node:is([data-takes], [data-holds]) > .nd-circle .nd-disc {
   color: var(--text);
   outline: 2.5px dashed var(--text);
   outline-offset: 5px;
 }
-.nd-map[data-carry] .nd-node[data-takes][data-over] > .nd-circle .nd-disc {
+.nd-map[data-carry] .nd-node:is([data-takes], [data-holds])[data-over] > .nd-circle .nd-disc {
   outline-style: solid;
 }
 .nd-map[data-carry] .nd-circle {
@@ -721,12 +741,10 @@ html[data-look="aurora"] {
 .nd-win-head h2 {
   display: -webkit-box;
   overflow: hidden;
-  flex: 1;
   min-inline-size: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-size: 16.5px;
-  font-weight: 650;
   line-height: 1.45;
   text-align: start;
 }

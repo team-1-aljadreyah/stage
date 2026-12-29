@@ -11,7 +11,7 @@ import { DEFAULT_STATUSES } from "@/shared/lib/statuses";
 import { today } from "@/shared/lib/utils";
 import type { ProjectsApi } from "./api";
 import { countTasks, isFinished } from "./counts";
-import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
+import { canAddClosingNotes, canChangeLeader, canCreateProject, canDeleteClosingNote, canMakeActive, canManageProject, canRenameProject, canReopenProject, canSetProjectVideo, videoProblem, isBaseStatus, PROJECT_LIMITS as L, canEndProject, mayLeadNewProject, mayRunProject } from "./rules";
 import type { Project, ProjectEvent, ProjectInput, ProjectNote, ProjectPatch, ProjectVideo } from "./types";
 
 /** The demo keeps each project's video in this tab only (a link to the file in the browser's memory), not in the saved data. */
@@ -101,7 +101,7 @@ export const projectsMock: ProjectsApi = {
     if (!canSetProjectVideo(user, project)) return fail(403, "FORBIDDEN", "فيديو المشروع لمن يدير المشروع.", "The project's video is for who manages the project.");
     const problem = videoProblem({ type: file.type.split(";")[0], size: file.size, duration });
     if (problem === "long") invalid("file", "الفيديو أطول من دقيقة.", "The video is longer than a minute.");
-    if (problem) invalid("file", "اختر فيديو MP4 أو WebM أو MOV حتى 150 ميغابايت.", "Choose an MP4, WebM or MOV video up to 150 MB.");
+    if (problem) invalid("file", "اختر فيديو MP4 أو WebM أو MOV حتى 95 ميغابايت.", "Choose an MP4, WebM or MOV video up to 95 MB.");
     const old = videos.get(projectId);
     if (old) URL.revokeObjectURL(old.url);
     const v: ProjectVideo = { url: URL.createObjectURL(file), duration, size: file.size, name: file.name, uploaded_by: user.id, uploaded_at: nowIso() };
@@ -151,7 +151,7 @@ export const projectsMock: ProjectsApi = {
       member_ids: withPm(fields.member_ids, fields.pm_id),
       start: fields.start,
       end: fields.end || undefined,
-      state: fields.start > today() ? "planned" : "active",
+      state: "active",
       priority: fields.priority,
       statuses: structuredClone(DEFAULT_STATUSES),
       phases: [],
@@ -238,12 +238,15 @@ export const projectsMock: ProjectsApi = {
     const trialOnly = keys.length > 0 && keys.every((k) => k === "trial");
     const nameOnly = keys.every((k) => k === "name" || k === "name_en") && canRenameProject(user, seen);
     const leaderOnly = keys.every((k) => k === "pm_id" || k === "note") && !canManageProject(user, seen) && canChangeLeader(user);
-    const project = nameOnly || leaderOnly || trialOnly ? seen : manageable(user, id);
+    // One the server still keeps as "planned" (a real server's; the demo makes none) may be made active by the system admin too.
+    const activeOnly = keys.length === 1 && patch.state === "active" && canMakeActive(user, seen);
+    const project = nameOnly || leaderOnly || trialOnly || activeOnly ? seen : manageable(user, id);
+    if (patch.state) delete project.still_planned;
     const p: ProjectPatch = { ...patch };
     if (p.pm_id !== undefined && p.pm_id !== project.pm_id && !canChangeLeader(user)) {
       return fail(403, "FORBIDDEN", "تغيير مسؤول المشروع من صلاحية المدير التنفيذي ومن أنشأه من المتابعة.", "Only the CEO, or the monitoring officer who created it, can change the project's leader.");
     }
-    if (p.state !== undefined && !["planned", "active", "paused", "done"].includes(p.state)) invalid("state", "حالة غير معروفة.", "Unknown state.");
+    if (p.state !== undefined && !["active", "paused", "done"].includes(p.state)) invalid("state", "حالة غير معروفة.", "Unknown state.");
     // She may choose whoever she could when creating it (the CEO too); everyone else, a department manager or a team leader.
     checkFields(p, project, leaderOnly ? (u) => mayLeadNewProject(u, user) : mayRunProject);
     const note = p.note?.trim() || undefined;

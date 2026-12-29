@@ -1,13 +1,17 @@
 // The root layout: the one HTML page around every address (Next.js App Router). It runs on the server, so it only
 // writes the page's frame: language, direction, the title, the font and styles, and the start-up script.
 import "@fontsource-variable/readex-pro"; // the font (board D), served from our own files, Arabic and Latin
+import "./emoji-font.css";
 import "./styles.css";
 import "./start.css";
 import "./nodes.css";
 import "./windows.css";
+import "./board.css";
+import "./window-names.css";
 import "./presence.css";
 import "./profile.css";
 import "./account.css";
+import "./row-life.css";
 import "./overview.css";
 import "./chat.css";
 import "./nodes-dashboard.css";
@@ -21,6 +25,8 @@ import "./world-halloween.css";
 import "./world-iraq.css";
 import "./world-cyberpunk.css";
 import "./world-galaxy.css";
+import "./marked.css";
+import "./folders.css";
 import "./music.css";
 import "./theme-reminder.css";
 import type { Metadata, Viewport } from "next";

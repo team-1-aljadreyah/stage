@@ -6,6 +6,8 @@ import { useEffect } from "react";
 import { LiveCelebrations } from "@/features/celebrations";
 import { LiveAlerts } from "@/features/notifications";
 import { LivePresence } from "@/features/presence";
+import { ActiveMenu, FolderMenu } from "@/features/projects";
+import { TrackMenu } from "@/features/tasks";
 import { LiveSocket } from "@/shared/lib/socket";
 import { AfterDesignChoice, SiteMenu } from "@/shared/shell";
 import { MemberWindow, ProfileDialog, StatusMenu } from "./parts";
@@ -22,6 +24,9 @@ export function Background() {
     <>
       {/* The site's own right-click menu, and links without the browser's address box (shared/shell/site-menu.tsx). */}
       <SiteMenu />
+      <FolderMenu />
+      <ActiveMenu />
+      <TrackMenu />
       <WarmLinks />
       <LiveSocket />
       <LivePresence />
